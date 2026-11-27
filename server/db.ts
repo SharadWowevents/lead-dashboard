@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
@@ -5,7 +6,27 @@ import bcrypt from 'bcryptjs';
 // 1. BASE MONGODB CONNECTION (Build-Safe)
 // ==========================================
 const isBuilding = process.env.npm_lifecycle_event === 'build';
-const BASE_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017';
+
+const buildMongoUri = (): string => {
+  if (process.env.MONGO_URI) {
+    const uri = process.env.MONGO_URI.trim();
+    if (uri.includes('authSource=')) return uri;
+    return uri.includes('?') ? `${uri}&authSource=admin` : `${uri}?authSource=admin`;
+  }
+
+  const user = process.env.MONGO_USER || 'admin';
+  const password = process.env.MONGO_PASSWORD || '';
+  const host = process.env.MONGO_HOST || '127.0.0.1:27017';
+  const authSource = process.env.MONGO_AUTH_SOURCE || 'admin';
+
+  if (password) {
+    return `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}/?authSource=${encodeURIComponent(authSource)}`;
+  }
+
+  return `mongodb://${host}/?authSource=${encodeURIComponent(authSource)}`;
+};
+
+const BASE_URI = buildMongoUri();
 
 let connection: any;
 
